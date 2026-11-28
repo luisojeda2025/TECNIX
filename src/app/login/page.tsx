@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lock, Mail, ArrowRight, ShieldCheck, ArrowLeft } from "lucide-react";
+import { Lock, Mail, User, ArrowRight, ShieldCheck, ArrowLeft } from "lucide-react";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
 
 function LoginForm() {
@@ -11,6 +11,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect");
 
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,20 +23,27 @@ function LoginForm() {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/login", {
+      const endpoint = mode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const payload =
+        mode === "register" ? { name, email, password } : { email, password };
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Error al iniciar sesión");
+        setError(data.error || "Error al procesar la solicitud");
         setLoading(false);
         return;
       }
 
       const role = data.user?.role;
-      if (redirectParam && (role === "SUPER_ADMIN" || role === "ADMIN" || !redirectParam.startsWith("/superadmin"))) {
+      if (
+        redirectParam &&
+        (role === "SUPER_ADMIN" || role === "ADMIN" || !redirectParam.startsWith("/superadmin"))
+      ) {
         router.push(redirectParam);
       } else if (role === "SUPER_ADMIN" || role === "ADMIN") {
         router.push("/superadmin");
@@ -65,15 +74,68 @@ function LoginForm() {
           <span className="font-mono text-[11px] text-slate-500">v{APP_VERSION}</span>
         </div>
 
-        <h1 className="text-xl font-bold text-white flex items-center gap-2">
+        {/* Selector Login / Registro */}
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#070b14] p-1 border border-slate-800 mb-5">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError("");
+            }}
+            className={`rounded-lg py-2 text-xs font-bold transition ${
+              mode === "login"
+                ? "bg-[#00e5c3] text-[#070b14]"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            Iniciar Sesión
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("register");
+              setError("");
+            }}
+            className={`rounded-lg py-2 text-xs font-bold transition ${
+              mode === "register"
+                ? "bg-[#00e5c3] text-[#070b14]"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            Crear Cuenta
+          </button>
+        </div>
+
+        <h1 className="text-lg font-bold text-white flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-[#00e5c3]" />
-          Iniciar sesión
+          {mode === "login" ? "Ingresá a tu cuenta" : "Registrate en TECNIX"}
         </h1>
         <p className="mt-1 text-xs text-slate-400">
-          Ingresá con tu cuenta para acceder a tu perfil o panel habilitado.
+          {mode === "login"
+            ? "Accedé para comprar, hacer preguntas y seguir tus pedidos."
+            : "Creá tu cuenta gratis en segundos para consultar y comprar."}
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {mode === "register" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                Nombre completo
+              </label>
+              <div className="flex items-center rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2.5 focus-within:border-[#00e5c3]">
+                <User className="h-4 w-4 text-slate-400 mr-2" />
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Tu nombre y apellido"
+                  className="w-full bg-transparent text-sm text-white outline-none"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">Email</label>
             <div className="flex items-center rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2.5 focus-within:border-[#00e5c3]">
@@ -96,9 +158,10 @@ function LoginForm() {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Mínimo 6 caracteres"
                 className="w-full bg-transparent text-sm text-white outline-none"
               />
             </div>
@@ -115,7 +178,11 @@ function LoginForm() {
             disabled={loading}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00e5c3] to-[#8b5cf6] py-3 text-sm font-bold text-[#070b14] hover:opacity-95 disabled:opacity-60 transition"
           >
-            {loading ? "Validando..." : "Ingresar"}
+            {loading
+              ? "Procesando..."
+              : mode === "login"
+                ? "Ingresar"
+                : "Registrarme y continuar"}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>

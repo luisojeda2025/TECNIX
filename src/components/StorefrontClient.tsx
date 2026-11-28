@@ -70,6 +70,19 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
   const [cartOpen, setCartOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tecnix_cart");
+      if (saved) setCart(JSON.parse(saved) as CartItem[]);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("tecnix_cart", JSON.stringify(cart));
+    } catch {}
+  }, [cart]);
+
   // Autoplay del Hero Carousel
   useEffect(() => {
     if (activeSlides.length <= 1) return;
@@ -724,11 +737,11 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                   <span className="text-lg font-black text-white">{formatArs(cartTotal)}</span>
                 </div>
                 <Link
-                  href="/mi-cuenta"
+                  href="/checkout"
                   onClick={() => setCartOpen(false)}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00e5c3] to-[#8b5cf6] py-3 text-sm font-bold text-[#070b14]"
                 >
-                  Continuar compra
+                  Finalizar compra
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

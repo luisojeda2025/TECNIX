@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,12 +17,29 @@ import {
   Trash2,
   FileSpreadsheet,
   Video,
+  MessageSquare,
+  BellRing,
+  Volume2,
+  VolumeX,
+  Truck,
+  FileText,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
-import type { BranchType, MediaType, StoreCmsConfig, StoreProduct } from "@/lib/store";
+import type {
+  BranchType,
+  MediaType,
+  ProductQuestion,
+  StoreCmsConfig,
+  StoreOrder,
+  StoreProduct,
+} from "@/lib/types";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
 
-type AdminTab = "CMS" | "CATALOG" | "IMPORT";
+type AdminTab = "CMS" | "CATALOG" | "IMPORT" | "QUESTIONS" | "ORDERS";
+
+interface AdminQuestion extends ProductQuestion {
+  productName?: string;
+}
 
 const EMPTY_PRODUCT_FORM = {
   sku: "",
@@ -44,6 +61,29 @@ const EMPTY_PRODUCT_FORM = {
   shortSpecs: "",
 };
 
+function playAlertTone() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [880, 1174.66].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+      gain.gain.setValueAtTime(0.12, now + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.16);
+      osc.stop(now + idx * 0.16 + 0.15);
+    });
+  } catch {}
+}
+
 export function SuperAdminClient({
   user,
   initialConfig,
@@ -62,12 +102,60 @@ export function SuperAdminClient({
     "sku,name,branch,category,normalPrice,offerPrice,stock,shortSpecs\nTX-SSD-1TB,SSD NVMe 1TB PCIe 4.0 7000MB/s,HARDWARE,Almacenamiento,145000,119000,25,M.2 2280 · Lectura 7000MB/s"
   );
 
+  // Preguntas + Alert Visual & Sonoro
+  const [questions, setQuestions] = useState<AdminQuestion[]>(
+    (initialConfig.questions || []).map((q) => ({
+      ...q,
+      productName:
+        initialConfig.products.find((p) => p.id === q.productId)?.name || "Producto",
+    }))
+  );
+  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const prevUnansweredRef = useRef<number>(
+    (initialConfig.questions || []).filter((q) => !q.answer).length
+  );
+
+  // Pedidos
+  const [orders, setOrders] = useState<StoreOrder[]>(initialConfig.orders || []);
+  const [shippingQuoteDrafts, setShippingQuoteDrafts] = useState<Record<string, string>>({});
+
   const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const unansweredCount = questions.filter((q) => !q.answer).length;
 
   const notify = (msg: string) => {
     setStatusMsg(msg);
     setTimeout(() => setStatusMsg(""), 4000);
   };
+
+  const pollQuestions = useCallback(async () => {
+    try {
+      const res = await fetch("/api/questions");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.questions)) {
+        setQuestions(data.questions);
+        if (
+          typeof data.unansweredCount === "number" &&
+          data.unansweredCount > prevUnansweredRef.current &&
+          soundEnabled
+        ) {
+          playAlertTone();
+        }
+        prevUnansweredRef.current = data.unansweredCount;
+      }
+    } catch {}
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (prevUnansweredRef.current > 0 && soundEnabled) {
+      playAlertTone();
+    }
+    const timer = setInterval(() => {
+      void pollQuestions();
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [pollQuestions, soundEnabled]);
 
   const saveCms = async (nextConfig: StoreCmsConfig) => {
     setSaving(true);
@@ -211,6 +299,48 @@ export function SuperAdminClient({
     }
   };
 
+  const handleAnswerQuestion = async (qId: string) => {
+    const answer = (answerDrafts[qId] || "").trim();
+    if (!answer) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/questions/${qId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer }),
+      });
+      if (res.ok) {
+        setQuestions((prev) => prev.map((q) => (q.id === qId ? { ...q, answer } : q)));
+        setAnswerDrafts((prev) => ({ ...prev, [qId]: "" }));
+        notify("Respuesta publicada en la tienda.");
+        router.refresh();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUpdateOrder = async (
+    orderId: string,
+    patch: { status?: string; shippingCost?: number }
+  ) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (res.ok && data.orders) {
+        setOrders(data.orders);
+        notify("Pedido actualizado.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
@@ -235,6 +365,19 @@ export function SuperAdminClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200"
+              title="Activar / silenciar alertas sonoras"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#00e5c3]" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-slate-500" />
+              )}
+              <span>{soundEnabled ? "Sonido ON" : "Silenciado"}</span>
+            </button>
             <span className="rounded-lg border border-[#00e5c3]/40 bg-[#00e5c3]/10 px-3 py-1.5 font-mono text-xs text-[#00e5c3]">
               Frontend &amp; Backend v{APP_VERSION}
             </span>
@@ -255,6 +398,30 @@ export function SuperAdminClient({
             </button>
           </div>
         </div>
+
+        {/* ALERTA VISUAL Y SONORA PARA PREGUNTAS SIN RESPONDER */}
+        {unansweredCount > 0 && (
+          <div className="animate-pulse rounded-2xl border-2 border-amber-400 bg-amber-500/15 p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg shadow-amber-500/10">
+            <div className="flex items-center gap-3">
+              <BellRing className="h-6 w-6 text-amber-300 shrink-0" />
+              <div>
+                <p className="text-sm font-extrabold text-amber-200">
+                  ¡Tenés {unansweredCount} pregunta(s) de clientes sin responder!
+                </p>
+                <p className="text-xs text-amber-100/80">
+                  Respondé rápido para no perder ventas.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab("QUESTIONS")}
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-[#070b14]"
+            >
+              Responder ahora
+            </button>
+          </div>
+        )}
 
         {/* Navegación por pestañas */}
         <div className="flex flex-wrap gap-2">
@@ -280,7 +447,7 @@ export function SuperAdminClient({
             }`}
           >
             <Package className="h-4 w-4" />
-            CRUD Productos &amp; Servicios ({config.products.length})
+            Catálogo ({config.products.length})
           </button>
           <button
             type="button"
@@ -292,7 +459,36 @@ export function SuperAdminClient({
             }`}
           >
             <FileSpreadsheet className="h-4 w-4" />
-            Importador CSV / Excel
+            Importar CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("QUESTIONS")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              tab === "QUESTIONS"
+                ? "bg-[#00e5c3] text-[#070b14]"
+                : "border border-slate-800 bg-[#0e1628] text-slate-300"
+            }`}
+          >
+            <MessageSquare className="h-4 w-4" />
+            Preguntas
+            {unansweredCount > 0 && (
+              <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] text-white">
+                {unansweredCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("ORDERS")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              tab === "ORDERS"
+                ? "bg-[#00e5c3] text-[#070b14]"
+                : "border border-slate-800 bg-[#0e1628] text-slate-300"
+            }`}
+          >
+            <Truck className="h-4 w-4" />
+            Pedidos &amp; Remitos ({orders.length})
           </button>
         </div>
 
@@ -448,7 +644,7 @@ export function SuperAdminClient({
               <div className="grid grid-cols-2 gap-2.5">
                 <input
                   required
-                  placeholder="SKU (ej. TX-NB-01)"
+                  placeholder="SKU"
                   value={productForm.sku}
                   onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}
                   className="rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white"
@@ -467,7 +663,7 @@ export function SuperAdminClient({
 
               <input
                 required
-                placeholder="Nombre del producto o servicio"
+                placeholder="Nombre"
                 value={productForm.name}
                 onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
                 className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white"
@@ -476,7 +672,7 @@ export function SuperAdminClient({
               <div className="grid grid-cols-2 gap-2.5">
                 <input
                   required
-                  placeholder="Categoría (ej. Notebooks)"
+                  placeholder="Categoría"
                   value={productForm.category}
                   onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
                   className="rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white"
@@ -495,14 +691,14 @@ export function SuperAdminClient({
                 <input
                   type="number"
                   required
-                  placeholder="Precio Normal (ARS)"
+                  placeholder="Precio Normal"
                   value={productForm.normalPrice}
                   onChange={(e) => setProductForm({ ...productForm, normalPrice: e.target.value })}
                   className="rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white"
                 />
                 <input
                   type="number"
-                  placeholder="Precio Oferta (opcional)"
+                  placeholder="Precio Oferta"
                   value={productForm.offerPrice}
                   onChange={(e) => setProductForm({ ...productForm, offerPrice: e.target.value })}
                   className="rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white"
@@ -511,7 +707,7 @@ export function SuperAdminClient({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[10px] text-slate-400">Inicio vigencia oferta</label>
+                  <label className="text-[10px] text-slate-400">Inicio oferta</label>
                   <input
                     type="datetime-local"
                     value={productForm.offerStartsAt}
@@ -522,7 +718,7 @@ export function SuperAdminClient({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-400">Fin vigencia oferta</label>
+                  <label className="text-[10px] text-slate-400">Fin oferta</label>
                   <input
                     type="datetime-local"
                     value={productForm.offerEndsAt}
@@ -541,9 +737,9 @@ export function SuperAdminClient({
                 className="w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white"
               />
 
-              <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#00e5c3]/50 bg-[#070b14] py-2.5 text-xs text-[#00e5c3] cursor-pointer hover:bg-slate-900">
+              <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#00e5c3]/50 bg-[#070b14] py-2.5 text-xs text-[#00e5c3] cursor-pointer">
                 <Upload className="h-4 w-4" />
-                <span>Subir imagen (Adaptador WebP automático)</span>
+                <span>Subir imagen (Adaptador WebP)</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -635,45 +831,158 @@ export function SuperAdminClient({
           </div>
         )}
 
-        {/* TAB 3: IMPORTADOR CSV / EXCEL */}
+        {/* TAB 3: IMPORTADOR CSV */}
         {tab === "IMPORT" && (
           <div className="rounded-2xl border border-slate-800 bg-[#0e1628] p-5 space-y-4">
             <h2 className="text-base font-bold text-white">
-              Importación Masiva por CSV (Listas de Precios y Stock)
+              Importación Masiva por CSV
             </h2>
-            <p className="text-xs text-slate-400">
-              Pegá el contenido CSV (separado por coma o punto y coma) o cargá un archivo `.csv`. Si el SKU ya existe, actualiza precio y stock automáticamente.
-            </p>
             <textarea
               rows={7}
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
               className="w-full rounded-xl border border-slate-700 bg-[#070b14] p-3 font-mono text-xs text-slate-200"
             />
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#070b14] px-4 py-2 text-xs text-slate-200 cursor-pointer">
-                <Upload className="h-4 w-4 text-[#00e5c3]" />
-                <span>Cargar archivo .csv</span>
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setCsvText(await f.text());
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleImportCsv}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#00e5c3] px-5 py-2 text-xs font-bold text-[#070b14]"
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-                Ejecutar Importación
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleImportCsv}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#00e5c3] px-5 py-2 text-xs font-bold text-[#070b14]"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Ejecutar Importación
+            </button>
+          </div>
+        )}
+
+        {/* TAB 4: PREGUNTAS Y RESPUESTAS CON ALERTA */}
+        {tab === "QUESTIONS" && (
+          <div className="rounded-2xl border border-slate-800 bg-[#0e1628] p-5 space-y-4">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-[#00e5c3]" />
+              Preguntas de Clientes (Impactan directo en el Frontend)
+            </h2>
+            {questions.length === 0 ? (
+              <p className="text-xs text-slate-400">No hay preguntas registradas todavía.</p>
+            ) : (
+              <div className="space-y-3">
+                {questions.map((q) => (
+                  <div
+                    key={q.id}
+                    className={`rounded-xl border p-4 space-y-2 ${
+                      !q.answer
+                        ? "border-amber-400/60 bg-amber-500/5"
+                        : "border-slate-800 bg-[#070b14]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold text-[#00e5c3]">{q.productName}</span>
+                      <span className="text-slate-400">
+                        Por: {q.author} · {new Date(q.createdAt).toLocaleString("es-AR")}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-white">{q.question}</p>
+
+                    {q.answer ? (
+                      <p className="text-xs text-emerald-300 border-l-2 border-emerald-400 pl-3">
+                        Respuesta publicada: {q.answer}
+                      </p>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={answerDrafts[q.id] || ""}
+                          onChange={(e) =>
+                            setAnswerDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+                          }
+                          placeholder="Escribí tu respuesta para el cliente..."
+                          className="flex-1 rounded-lg border border-slate-700 bg-[#0e1628] px-3 py-2 text-xs text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAnswerQuestion(q.id)}
+                          className="rounded-lg bg-[#00e5c3] px-4 py-2 text-xs font-bold text-[#070b14]"
+                        >
+                          Publicar Respuesta
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: PEDIDOS, COTIZACIÓN MANUAL Y REMITOS X */}
+        {tab === "ORDERS" && (
+          <div className="rounded-2xl border border-slate-800 bg-[#0e1628] p-5 space-y-4">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Truck className="h-5 w-5 text-[#00e5c3]" />
+              Pedidos, Cotización Manual de Envío y Remito (X)
+            </h2>
+            {orders.length === 0 ? (
+              <p className="text-xs text-slate-400">Todavía no hay pedidos registrados.</p>
+            ) : (
+              <div className="space-y-3">
+                {orders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="rounded-xl border border-slate-800 bg-[#070b14] p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-white">
+                          {ord.orderNumber} · {ord.customerName} ({ord.customerDniCuit})
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Remito X: {ord.remitoXNumber} · Modalidad: {ord.deliveryMethod} · Estado:{" "}
+                          <span className="text-[#00e5c3] font-semibold">{ord.status}</span>
+                        </p>
+                      </div>
+                      <a
+                        href={`/api/orders/${ord.id}/remito`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#00e5c3]/40 bg-[#00e5c3]/10 px-3 py-1.5 text-xs font-bold text-[#00e5c3]"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        Remito (X) PDF
+                      </a>
+                    </div>
+
+                    {ord.status === "PENDING_SHIPPING_QUOTE" && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                        <input
+                          type="number"
+                          placeholder="Costo envío manual (ARS)"
+                          value={shippingQuoteDrafts[ord.id] || ""}
+                          onChange={(e) =>
+                            setShippingQuoteDrafts((prev) => ({
+                              ...prev,
+                              [ord.id]: e.target.value,
+                            }))
+                          }
+                          className="rounded-lg border border-slate-700 bg-[#0e1628] px-3 py-1.5 text-xs text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateOrder(ord.id, {
+                              shippingCost: Number(shippingQuoteDrafts[ord.id] || 0),
+                              status: "PENDING_PAYMENT",
+                            })
+                          }
+                          className="rounded-lg bg-[#8b5cf6] px-3 py-1.5 text-xs font-bold text-white"
+                        >
+                          Asignar Envío Manual
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

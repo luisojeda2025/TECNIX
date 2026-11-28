@@ -1,16 +1,24 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
 import { readStoreConfig, writeStoreConfig } from "@/lib/store";
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Debés iniciar sesión para realizar una pregunta." },
+      { status: 401 }
+    );
+  }
+
   const { id } = await context.params;
   try {
     const body = await request.json();
     const questionText = String(body?.question || "").trim();
-    const author = String(body?.author || "Cliente").trim();
 
     if (questionText.length < 4) {
       return NextResponse.json(
@@ -23,7 +31,7 @@ export async function POST(
     const newQ = {
       id: `q-${crypto.randomBytes(4).toString("hex")}`,
       productId: id,
-      author,
+      author: session.name,
       question: questionText,
       createdAt: new Date().toISOString(),
     };

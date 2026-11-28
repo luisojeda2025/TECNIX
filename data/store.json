@@ -155,5 +155,21 @@
       "isActive": true,
       "stock": 10
     }
+  ],
+  "questions": [
+    {
+      "id": "q-81ff69ea",
+      "productId": "prod-1",
+      "author": "Comprador",
+      "question": "Hola...Feliz Sábado!",
+      "createdAt": "2026-11-28T15:35:23.159Z"
+    },
+    {
+      "id": "q-125dba06",
+      "productId": "prod-1",
+      "author": "Comprador",
+      "question": "Hola! Mensaje de prueba.",
+      "createdAt": "2026-11-28T15:33:44.280Z"
+    }
   ]
 }

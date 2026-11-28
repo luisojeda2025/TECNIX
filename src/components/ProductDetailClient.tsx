@@ -34,10 +34,14 @@ export function ProductDetailClient({
   product,
   related,
   initialQuestions,
+  isAuthenticated,
+  userName,
 }: {
   product: StoreProduct;
   related: StoreProduct[];
   initialQuestions: ProductQuestion[];
+  isAuthenticated: boolean;
+  userName: string | null;
 }) {
   const [zoomed, setZoomed] = useState(false);
   const [postalCode, setPostalCode] = useState("");
@@ -241,7 +245,21 @@ export function ProductDetailClient({
 
               <button
                 type="button"
-                onClick={() => setAddedToast(true)}
+                onClick={() => {
+                  try {
+                    const raw = localStorage.getItem("tecnix_cart");
+                    const current = raw ? (JSON.parse(raw) as Array<{ product: StoreProduct; qty: number }>) : [];
+                    const idx = current.findIndex((i) => i.product.id === product.id);
+                    if (idx >= 0) {
+                      current[idx].qty += 1;
+                    } else {
+                      current.push({ product, qty: 1 });
+                    }
+                    localStorage.setItem("tecnix_cart", JSON.stringify(current));
+                  } catch {}
+                  setAddedToast(true);
+                  window.location.href = "/checkout";
+                }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00e5c3] to-[#8b5cf6] py-3.5 text-sm font-bold text-[#070b14] hover:opacity-95 transition"
               >
                 <ShoppingCart className="h-4 w-4" />
@@ -263,23 +281,37 @@ export function ProductDetailClient({
             Preguntas y respuestas
           </h2>
 
-          <form onSubmit={handleAskQuestion} className="flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              value={questionText}
-              onChange={(e) => setQuestionText(e.target.value)}
-              placeholder="Escribí tu pregunta sobre este producto o servicio..."
-              className="flex-1 rounded-xl border border-slate-700 bg-[#070b14] px-4 py-2.5 text-sm text-white outline-none focus:border-[#00e5c3]"
-            />
-            <button
-              type="submit"
-              disabled={sendingQ}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00e5c3] px-5 py-2.5 text-xs font-bold text-[#070b14] disabled:opacity-60"
-            >
-              <Send className="h-4 w-4" />
-              {sendingQ ? "Enviando..." : "Preguntar"}
-            </button>
-          </form>
+          {isAuthenticated ? (
+            <form onSubmit={handleAskQuestion} className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                value={questionText}
+                onChange={(e) => setQuestionText(e.target.value)}
+                placeholder={`Hola ${userName || ""}, escribí tu pregunta sobre este producto...`}
+                className="flex-1 rounded-xl border border-slate-700 bg-[#070b14] px-4 py-2.5 text-sm text-white outline-none focus:border-[#00e5c3]"
+              />
+              <button
+                type="submit"
+                disabled={sendingQ}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00e5c3] px-5 py-2.5 text-xs font-bold text-[#070b14] disabled:opacity-60"
+              >
+                <Send className="h-4 w-4" />
+                {sendingQ ? "Enviando..." : "Preguntar"}
+              </button>
+            </form>
+          ) : (
+            <div className="rounded-2xl border border-slate-800 bg-[#070b14] p-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-300">
+                Para realizar una pregunta debés estar registrado e iniciar sesión.
+              </p>
+              <Link
+                href={`/login?redirect=/producto/${product.id}`}
+                className="rounded-xl bg-[#00e5c3] px-4 py-2 text-xs font-bold text-[#070b14] hover:opacity-95"
+              >
+                Iniciá sesión para preguntar
+              </Link>
+            </div>
+          )}
 
           {questions.length === 0 ? (
             <p className="text-xs text-slate-400">

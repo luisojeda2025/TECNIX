@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import { readStoreConfig } from "@/lib/store";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 
@@ -10,6 +11,7 @@ export default async function ProductDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const session = await getSession();
   const config = readStoreConfig();
   const product = config.products.find((p) => p.id === id && p.isActive);
 
@@ -27,6 +29,9 @@ export default async function ProductDetailPage({
       product={product}
       related={related}
       initialQuestions={initialQuestions}
+      isAuthenticated={Boolean(session)}
+      userName={session?.name || null}
     />
   );
 }
+

@@ -61,6 +61,58 @@ export interface SoftwareQuote {
   createdAt: string;
 }
 
+export type OrderStatus =
+  | "PENDING_PAYMENT"
+  | "PENDING_SHIPPING_QUOTE"
+  | "PAID"
+  | "READY_FOR_PICKUP"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "CANCELLED";
+
+export type DeliveryMethod =
+  | "PICKUP_FENIX_BA"
+  | "AUTO_SHIPPING"
+  | "MANUAL_SHIPPING"
+  | "DIGITAL_DELIVERY";
+
+export type PaymentMethod = "MERCADOPAGO" | "BANK_TRANSFER";
+
+export interface OrderItemRecord {
+  productId: string;
+  sku: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface StoreOrder {
+  id: string;
+  orderNumber: string;
+  remitoXNumber: string;
+  pickupPin: string;
+  customerName: string;
+  customerDniCuit: string;
+  customerEmail: string;
+  customerPhone: string;
+  status: OrderStatus;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  shippingAddress?: string;
+  shippingPostalCode?: string;
+  shippingCity?: string;
+  shippingProvince?: string;
+  shippingCarrier?: string;
+  shippingCost: number;
+  subtotal: number;
+  total: number;
+  transferProofUrl?: string;
+  trackingCode?: string;
+  items: OrderItemRecord[];
+  createdAt: string;
+}
+
 export interface StoreCmsConfig {
   showLimitedOffers: boolean;
   heroAutoplayMs: number;
@@ -68,6 +120,7 @@ export interface StoreCmsConfig {
   products: StoreProduct[];
   questions?: ProductQuestion[];
   quotes?: SoftwareQuote[];
+  orders?: StoreOrder[];
 }
 
 export function isOfferActiveNow(product: StoreProduct, now = Date.now()): boolean {
