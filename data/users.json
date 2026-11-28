@@ -1,0 +1,30 @@
+[
+  {
+    "id": "u-superadmin",
+    "name": "Super Admin TECNIX",
+    "email": "superadmin@tecnix.com.ar",
+    "password": "TecnixSuper2026!",
+    "role": "SUPER_ADMIN"
+  },
+  {
+    "id": "u-admin",
+    "name": "Administrador Operativo",
+    "email": "admin@tecnix.com.ar",
+    "password": "TecnixAdmin2026!",
+    "role": "ADMIN"
+  },
+  {
+    "id": "u-user",
+    "name": "Cliente Demo",
+    "email": "cliente@tecnix.com.ar",
+    "password": "TecnixUser2026!",
+    "role": "USER"
+  },
+  {
+    "id": "u-47826970",
+    "name": "Luis Prueba",
+    "email": "luisprueba@mail.com",
+    "password": "prueba1234",
+    "role": "USER"
+  }
+]

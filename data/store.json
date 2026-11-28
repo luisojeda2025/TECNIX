@@ -158,18 +158,52 @@
   ],
   "questions": [
     {
+      "id": "q-18b69b2c",
+      "productId": "prod-2",
+      "author": "Luis Prueba",
+      "question": "Bueno... excelente atención... gracias 🫂",
+      "createdAt": "2026-11-28T16:07:01.782Z",
+      "answer": "OK!"
+    },
+    {
+      "id": "q-255cd11f",
+      "productId": "prod-2",
+      "author": "Luis Prueba",
+      "question": "Cómo se ve todo desde allí?",
+      "createdAt": "2026-11-28T16:06:09.132Z",
+      "answer": "bastante bien"
+    },
+    {
+      "id": "q-059d5f9c",
+      "productId": "prod-2",
+      "author": "Luis Prueba",
+      "question": "Pregunta de prueba",
+      "createdAt": "2026-11-28T16:05:04.345Z",
+      "answer": "Respuesta de Prueba"
+    },
+    {
+      "id": "q-0d84e4f3",
+      "productId": "prod-1",
+      "author": "Luis Prueba",
+      "question": "El envío a Tucumán capital ¿cuanto cuesta?",
+      "createdAt": "2026-11-28T15:55:52.337Z",
+      "answer": "Cuesta $ 12.000 con envío a domicilio"
+    },
+    {
       "id": "q-81ff69ea",
       "productId": "prod-1",
       "author": "Comprador",
       "question": "Hola...Feliz Sábado!",
-      "createdAt": "2026-11-28T15:35:23.159Z"
+      "createdAt": "2026-11-28T15:35:23.159Z",
+      "answer": "Feliz Sábado!"
     },
     {
       "id": "q-125dba06",
       "productId": "prod-1",
       "author": "Comprador",
       "question": "Hola! Mensaje de prueba.",
-      "createdAt": "2026-11-28T15:33:44.280Z"
+      "createdAt": "2026-11-28T15:33:44.280Z",
+      "answer": "Hola Prueba!"
     }
   ]
 }
