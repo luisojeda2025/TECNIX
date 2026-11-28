@@ -157,9 +157,9 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2.5 shrink-0">
               <img
-                src="/images/logo-tecnix.jpeg"
+                src="/images/hero-logo-tecnix.png"
                 alt="TECNIX"
-                className="h-9 w-9 md:h-10 md:w-10 rounded-xl border border-[#00e5c3]/50 object-cover"
+                className="h-9 w-9 md:h-10 md:w-10 object-contain drop-shadow-[0_0_8px_rgba(0,229,195,0.45)]"
               />
               <span className="text-lg md:text-xl font-black tracking-tight bg-gradient-to-r from-[#00e5c3] to-[#8b5cf6] bg-clip-text text-transparent">
                 {APP_NAME}
@@ -201,18 +201,15 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                   ) : (
                     <ul className="divide-y divide-slate-800">
                       {liveSuggestions.map((item) => {
-                        const finalPrice = item.offerPrice ?? item.normalPrice;
+                        const finalPrice =
+                          isOfferActiveNow(item) && item.offerPrice
+                            ? item.offerPrice
+                            : item.normalPrice;
                         return (
                           <li key={item.id}>
-                            <button
-                              type="button"
-                              onMouseDown={() => {
-                                setQuery(item.name);
-                                setSearchFocused(false);
-                                document
-                                  .getElementById("catalogo")
-                                  ?.scrollIntoView({ behavior: "smooth" });
-                              }}
+                            <Link
+                              href={`/producto/${item.id}`}
+                              onClick={() => setSearchFocused(false)}
                               className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-slate-800/70 transition"
                             >
                               <div className="min-w-0">
@@ -224,7 +221,7 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                               <span className="shrink-0 text-sm font-bold text-white">
                                 {formatArs(finalPrice)}
                               </span>
-                            </button>
+                            </Link>
                           </li>
                         );
                       })}
@@ -282,18 +279,12 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
             >
               Computación &amp; Hardware
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedBranch("SOFTWARE");
-                setSelectedCategory("ALL");
-              }}
-              className={`hover:text-[#00e5c3] transition ${
-                selectedBranch === "SOFTWARE" ? "text-[#00e5c3] font-semibold" : ""
-              }`}
+            <Link
+              href="/software"
+              className="hover:text-[#00e5c3] transition"
             >
               Software &amp; Soluciones a Medida
-            </button>
+            </Link>
             {config.showLimitedOffers && (
               <a href="#ofertas" className="text-amber-300 hover:text-amber-200 font-semibold">
                 Ofertas Relámpago
@@ -449,13 +440,16 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                 <p className="text-[11px] text-slate-400">Garantía oficial en todo</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-slate-800/90 bg-[#0e1628]/80 p-3.5">
+            <Link
+              href="/software"
+              className="flex items-center gap-3 rounded-2xl border border-slate-800/90 bg-[#0e1628]/80 p-3.5 hover:border-[#8b5cf6]/60 transition"
+            >
               <Code2 className="h-6 w-6 text-[#8b5cf6] shrink-0" />
               <div>
                 <p className="text-xs font-bold text-white">Software a Medida</p>
-                <p className="text-[11px] text-slate-400">Sistemas web y apps móviles</p>
+                <p className="text-[11px] text-slate-400">Cotizá tu sistema o app</p>
               </div>
-            </div>
+            </Link>
           </div>
         </section>
 
@@ -602,7 +596,10 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                     key={item.id}
                     className="rounded-2xl border border-slate-800 bg-[#0e1628] overflow-hidden flex flex-col justify-between hover:border-[#00e5c3]/50 transition"
                   >
-                    <div className="relative aspect-square bg-[#070b14] p-3 md:p-4 flex items-center justify-center">
+                    <Link
+                      href={`/producto/${item.id}`}
+                      className="relative aspect-square bg-[#070b14] p-3 md:p-4 flex items-center justify-center"
+                    >
                       <img
                         src={item.imageUrl}
                         alt={item.name}
@@ -613,7 +610,7 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                           {discount}% OFF
                         </span>
                       )}
-                    </div>
+                    </Link>
 
                     <div className="p-3 md:p-4 flex-1 flex flex-col justify-between">
                       <div>
@@ -624,9 +621,11 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                             {item.rating.toFixed(1)}
                           </span>
                         </div>
-                        <h3 className="mt-1 text-xs md:text-sm font-semibold text-white line-clamp-2">
-                          {item.name}
-                        </h3>
+                        <Link href={`/producto/${item.id}`}>
+                          <h3 className="mt-1 text-xs md:text-sm font-semibold text-white line-clamp-2 hover:text-[#00e5c3] transition">
+                            {item.name}
+                          </h3>
+                        </Link>
                         <p className="mt-1 hidden md:block text-[11px] text-slate-400 line-clamp-1">
                           {item.shortSpecs}
                         </p>

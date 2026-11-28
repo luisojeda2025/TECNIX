@@ -11,7 +11,9 @@
       "ctaHref": "#catalogo",
       "accentFrom": "#00e5c3",
       "accentTo": "#06b6d4",
-      "isActive": true
+      "isActive": true,
+      "mediaType": "VIDEO_MP4",
+      "mediaUrl": "/uploads/vid-1795878741879-15f327debc4a.mp4"
     },
     {
       "id": "slide-2",
@@ -22,7 +24,9 @@
       "ctaHref": "#software",
       "accentFrom": "#8b5cf6",
       "accentTo": "#ec4899",
-      "isActive": true
+      "isActive": true,
+      "mediaType": "IMAGE",
+      "mediaUrl": "/images/hero-logo-tecnix.png"
     },
     {
       "id": "slide-3",
@@ -33,7 +37,9 @@
       "ctaHref": "#ofertas",
       "accentFrom": "#00e5c3",
       "accentTo": "#8b5cf6",
-      "isActive": true
+      "isActive": true,
+      "mediaType": "IMAGE",
+      "mediaUrl": "/images/hero-logo-tecnix.png"
     }
   ],
   "products": [
@@ -53,7 +59,8 @@
       "soldCount": 84,
       "imageUrl": "/images/logo-tecnix.jpeg",
       "shortSpecs": "16\" WUXGA · Ryzen 7 7735HS · Wi-Fi 6 · Garantía Oficial",
-      "isActive": true
+      "isActive": true,
+      "stock": 10
     },
     {
       "id": "prod-2",
@@ -71,7 +78,8 @@
       "soldCount": 52,
       "imageUrl": "/images/logo-tecnix.jpeg",
       "shortSpecs": "DLSS 3.5 · Ray Tracing · Triple Fan · PCIe 4.0",
-      "isActive": true
+      "isActive": true,
+      "stock": 10
     },
     {
       "id": "prod-3",
@@ -89,7 +97,8 @@
       "soldCount": 119,
       "imageUrl": "/images/logo-tecnix.jpeg",
       "shortSpecs": "8 Núcleos · 16 Hilos · 104MB Caché · Socket AM5",
-      "isActive": true
+      "isActive": true,
+      "stock": 10
     },
     {
       "id": "prod-4",
@@ -106,7 +115,8 @@
       "soldCount": 63,
       "imageUrl": "/images/logo-tecnix.jpeg",
       "shortSpecs": "2560x1440 · 180Hz · FreeSync Premium · DisplayPort",
-      "isActive": true
+      "isActive": true,
+      "stock": 10
     },
     {
       "id": "prod-5",
@@ -124,7 +134,8 @@
       "soldCount": 19,
       "imageUrl": "/images/logo-tecnix.jpeg",
       "shortSpecs": "App Web + Móvil · Mercado Pago · SEO + Panel Admin",
-      "isActive": true
+      "isActive": true,
+      "stock": 10
     },
     {
       "id": "prod-6",
@@ -141,7 +152,8 @@
       "soldCount": 31,
       "imageUrl": "/images/logo-tecnix.jpeg",
       "shortSpecs": "Multisucursal · Control de Caja · Reportes Excel/PDF",
-      "isActive": true
+      "isActive": true,
+      "stock": 10
     }
   ]
 }

@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
-          { key: "X-Tecnix-Version", value: "1.2.0" },
+          { key: "X-Tecnix-Version", value: "1.3.0" },
         ],
       },
       {

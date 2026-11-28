@@ -45,7 +45,8 @@ export default function RootLayout({
   return (
     <html lang="es-AR" className="dark">
       <head>
-        <link rel="apple-touch-icon" href="/icons/icon-512.jpeg" />
+        <link rel="apple-touch-icon" href="/images/hero-logo-tecnix.png" />
+        <link rel="icon" href="/images/hero-logo-tecnix.png" type="image/png" />
       </head>
       <body className="min-h-screen bg-[#070b14] text-slate-100 antialiased pb-16 md:pb-0">
         {children}

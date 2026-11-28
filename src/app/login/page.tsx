@@ -54,9 +54,9 @@ function LoginForm() {
         <div className="flex items-center justify-between mb-6">
           <Link href="/" className="flex items-center gap-2.5">
             <img
-              src="/images/logo-tecnix.jpeg"
+              src="/images/hero-logo-tecnix.png"
               alt={APP_NAME}
-              className="h-10 w-10 rounded-xl border border-[#00e5c3]/50 object-cover"
+              className="h-10 w-10 object-contain"
             />
             <span className="text-xl font-black bg-gradient-to-r from-[#00e5c3] to-[#8b5cf6] bg-clip-text text-transparent">
               {APP_NAME}

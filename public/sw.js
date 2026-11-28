@@ -1,5 +1,5 @@
-const CACHE_NAME = "tecnix-pwa-v1.2.0";
-const APP_SHELL = ["/", "/manifest.json", "/images/logo-tecnix.jpeg"];
+const CACHE_NAME = "tecnix-pwa-v1.3.0";
+const APP_SHELL = ["/", "/manifest.json", "/images/hero-logo-tecnix.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

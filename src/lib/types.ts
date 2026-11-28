@@ -39,11 +39,35 @@ export interface StoreProduct {
   isActive: boolean;
 }
 
+export interface ProductQuestion {
+  id: string;
+  productId: string;
+  author: string;
+  question: string;
+  answer?: string;
+  createdAt: string;
+}
+
+export interface SoftwareQuote {
+  id: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  projectType: string;
+  modules: string[];
+  urgency: string;
+  estimatedArs: number;
+  notes?: string;
+  createdAt: string;
+}
+
 export interface StoreCmsConfig {
   showLimitedOffers: boolean;
   heroAutoplayMs: number;
   heroSlides: HeroSlide[];
   products: StoreProduct[];
+  questions?: ProductQuestion[];
+  quotes?: SoftwareQuote[];
 }
 
 export function isOfferActiveNow(product: StoreProduct, now = Date.now()): boolean {

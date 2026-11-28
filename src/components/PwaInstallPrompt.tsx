@@ -70,9 +70,9 @@ export function PwaInstallPrompt() {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src="/images/logo-tecnix.jpeg"
+              src="/images/hero-logo-tecnix.png"
               alt="App TECNIX"
-              className="h-11 w-11 rounded-xl border border-[#00e5c3]/40 object-cover"
+              className="h-11 w-11 object-contain"
             />
             <div>
               <p className="text-sm font-bold text-white flex items-center gap-1.5">
