@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
-import { BottomNav } from "@/components/BottomNav";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
 
 export const metadata: Metadata = {
@@ -51,7 +50,6 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#070b14] text-slate-100 antialiased pb-16 md:pb-0">
         {children}
         <PwaInstallPrompt />
-        <BottomNav />
       </body>
     </html>
   );

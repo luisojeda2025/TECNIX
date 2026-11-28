@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { APP_NAME, APP_VERSION, ORIGIN_LOCATION, SUPPLIER_NAME } from "@/lib/version";
+import { APP_COUNTRY, APP_NAME, APP_VERSION } from "@/lib/version";
 
 export async function GET() {
   return NextResponse.json(
@@ -7,9 +7,7 @@ export async function GET() {
       service: APP_NAME,
       version: APP_VERSION,
       status: "ok",
-      architecture: "Option A - Modular Next.js + PostgreSQL + Redis + Meilisearch",
-      origin: ORIGIN_LOCATION,
-      supplier: SUPPLIER_NAME,
+      country: APP_COUNTRY,
       timestamp: new Date().toISOString(),
     },
     {
