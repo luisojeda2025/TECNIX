@@ -1,0 +1,27 @@
+{
+  "name": "TECNIX — Software & Computación",
+  "short_name": "TECNIX",
+  "description": "Tienda online de productos de computación, software y soluciones tecnológicas a medida en Argentina.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070B14",
+  "theme_color": "#00E5C3",
+  "lang": "es-AR",
+  "categories": ["shopping", "technology", "business"],
+  "icons": [
+    {
+      "src": "/icons/icon-512.jpeg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

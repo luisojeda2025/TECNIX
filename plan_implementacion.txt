@@ -1,0 +1,254 @@
+# Plan Técnico de Implementación: TECNIX (`www.tecnix.com.ar`)
+
+Este documento define la arquitectura técnica, el modelo operativo, la estrategia de seguridad, el posicionamiento SEO/Social, el sistema logístico y el roadmap de desarrollo para construir **TECNIX**, una plataforma híbrida de comercio electrónico (**Hardware de Computación** + **Software y Soluciones a Medida**) diseñada para competir en velocidad, experiencia de usuario y conversión con los líderes del mercado argentino.
+
+
+## 1. Visión Arquitectónica: Dos Opciones de Implementación
+
+Para alcanzar un nivel técnico comparable a Mercado Libre Argentina (tiempos de carga inferiores a 1.5s, búsqueda instantánea, alta disponibilidad y SEO impecable), se presentan dos alternativas arquitectónicas:
+
+### Opción A: Arquitectura Modular de Alto Rendimiento (Recomendada)
+Ideal para lanzar rápido sin sacrificar escalabilidad ni performance de nivel enterprise.
+
+- **Frontend & BFF (Backend-for-Frontend):** **Next.js (App Router)** con React Server Components (RSC), TypeScript y Tailwind CSS + Radix/shadcn UI. Permite SSR/ISR para SEO perfecto, navegación instantánea tipo SPA y soporte **PWA (Progressive Web App)** instalable en Android e iOS.
+- **Motor de Búsqueda:** **Meilisearch** o **Typesense** (búsqueda en <50ms con tolerancia a errores de tipeo, sinónimos, filtros facetados dinámicos por socket, RAM, marca, rango de precio, etc.).
+- **Base de Datos Principal:** **PostgreSQL** (con **Prisma** o **Drizzle ORM**) para integridad transaccional ACID en órdenes, stock, remitos y caja.
+- **Caché, Colas y Tiempo Real:** **Redis** (caché de catálogo, sesiones, rate limiting, carritos) + **BullMQ** (colas asíncronas para envío de emails, generación de PDFs de Remito X, sincronización de stock y webhooks).
+- **Analítica de Eventos Propia (First-Party):** **ClickHouse** o tabla particionada en PostgreSQL/TimescaleDB para registrar millones de clics, impresiones y vistas sin degradar la base transaccional.
+- **Almacenamiento de Archivos:** **Cloudflare R2** o **AWS S3** (imágenes optimizadas en WebP/AVIF y PDFs de Remitos X).
+- **Edge & Seguridad:** **Cloudflare** (CDN global con nodos en Buenos Aires, WAF, DDoS protection, TLS 1.3).
+
+### Opción B: Arquitectura Headless Desacoplada (Enterprise Multi-Equipo)
+Recomendada si el proyecto contará desde el inicio con equipos separados de Frontend, Backend y Datos.
+
+- **Frontend:** Next.js (App Router) exclusivamente como capa de presentación.
+- **Backend Core:** **NestJS (Node.js/TypeScript)** o **Go** con arquitectura limpia (Hexagonal) + **Medusa.js** como núcleo de e-commerce extensible.
+- **Base de Datos & Mensajería:** PostgreSQL + Redis + **RabbitMQ / Kafka** para desacoplar eventos de pago, logística y notificaciones a Fenix BA.
+
+> [!TIP]
+> **Recomendación:** Comenzar con la **Opción A** permite salir a producción en la mitad de tiempo con la misma experiencia visual y velocidad de respuesta para el usuario final, manteniendo el código modularizado para extraer microservicios en el futuro si el tráfico lo exige.
+
+NOTA: LA OPCION "A" ES ACEPTADA.
+
+## 2. Arquitectura Funcional: Las Dos Ramas de TECNIX
+
+La plataforma unificará dos modelos de negocio bajo una misma identidad y carrito/checkout inteligente:
+
+```mermaid
+flowchart TD
+    User["Cliente en www.tecnix.com.ar"] --> Router{"Rama seleccionada"}
+    Router -->|"Rama 1: Software y Servicios"| SW["Catálogo Digital & Soluciones a Medida"]
+    Router -->|"Rama 2: Computación (Hardware)"| HW["E-commerce Físico (Stock Fenix BA)"]
+    
+    SW --> SW1["Licencias / Productos Digitales (Entrega Inmediata)"]
+    SW --> SW2["Cotizador / Brief de Desarrollo a Medida"]
+    
+    HW --> HW1["Búsqueda Facetada + Comparador Técnico"]
+    HW1 --> Logistica["Motor Logístico Dual (Automático / Manual)"]
+    
+    SW1 --> Checkout["Checkout Unificado + Pasarelas AR"]
+    Logistica --> Checkout
+    
+    Checkout --> PagoOK["Pago Aprobado (Webhook Verificado)"]
+    PagoOK --> Remito["Generación Remito X (PDF) No Válido como Factura"]
+    PagoOK --> Fenix["Notificación / Portal Proveedor Fenix BA"]
+    PagoOK --> Admin["Actualización Tiempo Real Dashboard Super Admin"]
+```
+
+### Rama 1: Software y Soluciones Tecnológicas a Medida
+1. **Productos Digitales / Licencias:** Compra directa sin costo de envío, entrega automática de clave o acceso por email/panel tras confirmación de pago.
+2. **Desarrollos a Medida / Consultoría:**
+   - Landing interactiva con casos de éxito, stack tecnológico y simulador/cotizador de proyectos (selección de tipo de app, integraciones, plazos).
+   - Generación de **Presupuestos / Órdenes de Servicio** desde el Admin para que el cliente pague señas o hitos (ej. 50% adelanto, 50% entrega) mediante la misma pasarela de pagos.
+
+### Rama 2: Productos de Computación (Hardware)
+1. **Experiencia tipo Mercado Libre:**
+   - Buscador predictivo con imágenes y precios en tiempo real.
+   - Filtros técnicos avanzados (ej. procesadores por socket, placas por VRAM, notebooks por RAM/SSD).
+   - Comparador de productos lado a lado.
+   - Galería con zoom, ficha técnica estructurada, preguntas y respuestas por producto, y reseñas verificadas de compradores.
+   - Recomendaciones automáticas ("Quienes vieron este producto también compraron" / "Arma tu PC compatible").
+
+
+## 2.5. Frontend PWA (Progressive Web App) – Experiencia App Nativa (Android & iOS)
+
+Para que el cliente perciba **TECNIX** como una aplicación nativa desde el primer ingreso móvil sin necesidad de pasar por Google Play o App Store:
+
+- **Instalación Inmediata al Acceder (Install Prompt Inteligente):**
+  - **Android (Chrome/Edge/Samsung Internet):** Interceptación del evento `beforeinstallprompt` para mostrar un banner/modal elegante apenas el usuario navega el sitio, permitiendo instalar la App en la pantalla de inicio con 1 toque.
+  - **iOS (Safari en iPhone/iPad):** Como Apple no soporta el prompt automático nativo, se incluirá un **asistente visual contextual** (detectando iOS Safari en modo navegador) que guía al usuario con 2 pasos claros (*"Toca Compartir ↑ → Agregar a inicio"*), además de los meta tags `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` y `apple-touch-icon`.
+- **Comportamiento de App Nativa (`display: standalone`):**
+  - Sin barra de URL del navegador, Splash Screen personalizado con el logo de TECNIX, navegación inferior fija (*Bottom Navigation Bar*) en móviles (Inicio, Categorías, Buscar, Carrito, Mi Cuenta), transiciones fluidas y soporte de gestos.
+- **Service Worker & Rendimiento Offline (Serwist / Workbox):**
+  - Precaching del App Shell e interfaz base para apertura instantánea incluso con señal 3G/4G débil.
+  - Caché inteligente de catálogo consultado y pantalla de fallback offline elegante.
+- **Notificaciones Push Web (Web Push API):**
+  - Alertas nativas en el teléfono (Android e iOS 16.4+ instalada) para avisar al cliente cuando su pago se aprueba, cuando su **Remito (X)** está listo para descargar, cuando el pedido está listo para retirar en **Fenix BA (Lanús Oeste)** o cuando cambia el estado del envío, además de notificaciones de ofertas/carrito abandonado.
+- **Métrica en Super Admin:** Conteo específico de **instalaciones de la PWA** y pedidos realizados desde la App instalada vs navegador web.
+
+---
+
+## 3. Seguridad Integral (Clientes y Negocio)
+
+Para proteger tanto a los compradores como a TECNIX frente a fraudes, ataques y caídas:
+
+| Capa | Medida de Seguridad | Propósito |
+| :--- | :--- | :--- |
+| **Perímetro y Red** | Cloudflare WAF + Anti-DDoS + TLS 1.3 + HSTS | Mitigar ataques volumétricos, bots de scraping y force-brute en login/checkout. |
+| **Aplicación (OWASP Top 10)** | Content Security Policy (CSP) estricta, sanitización XSS, tokens CSRF, ORM parametrizado (anti-SQLi). | Evitar inyecciones de código y secuestro de sesiones. |
+| **Autenticación y Acceso** | OAuth2 (Google) + Passkeys/Email, **2FA obligatorio (TOTP)** para Super Admin y Operadores, RBAC granular. | Proteger el panel administrativo y cuentas de clientes. |
+| **Pagos (PCI-DSS)** | Tokenización 100% delegada a pasarelas (ningún dato de tarjeta toca servidores de TECNIX). | Cumplimiento normativo sin riesgo de fuga de tarjetas. |
+| **Integridad Transaccional** | Verificación de firma criptográfica (HMAC) en webhooks + **Idempotency Keys** + bloqueo optimista de stock. | Evitar doble cobro, sobreventa de stock o falsificación de pagos aprobados. |
+| **Auditoría y Backups** | Logs inmutables de acciones críticas (cambios de precio, stock, caja) + Backups diarios cifrados. | Trazabilidad total ante incidentes internos o externos. |
+| **Legal (Argentina)** | Cumplimiento **Ley 25.326** (Protección de Datos Personales) + Botón de Arrepentimiento (Res. 424/2020) visible. | Cumplimiento estricto de Defensa del Consumidor en AR. |
+
+---
+
+## 4. Pasarela de Pagos y Flujo Financiero
+
+Para maximizar la tasa de aprobación y conversión en Argentina:
+- **Pasarela Principal:** **Mercado Pago** (Checkout API / Checkout Pro, cuotas con tarjetas, dinero en cuenta, QR).
+- **Pasarelas Complementarias (Recomendado):** **Payway** o **Getnet / MODO** para reducir comisiones o contar con respaldo ante caídas de una pasarela.
+- **Transferencia Bancaria (CBU/Alias):** Descuento configurable por pago al contado, con subida de comprobante o conciliación automática vía API bancaria/fintech.
+- **Cobros Internacionales (Rama Software):** **Stripe / PayPal / Cripto (USDT)** si se exportan servicios de software.
+
+> [!IMPORTANT]
+> **Conciliación TECNIX ↔ Fenix BA:** Al cobrar TECNIX en su pasarela y facturar/despachar **Fenix BA**, el sistema debe incluir un módulo de **Liquidación a Proveedor** en el Dashboard Admin que calcule automáticamente:
+> `Total Cobrado - Comisión Pasarela - Costo Envío - Margen TECNIX = Neto a transferir/liquidar a Fenix BA`.
+
+---
+
+## 5. Flujo Operativo con Proveedor (Fenix BA) y Remito (X)
+
+### Integración con Fenix BA (Lanús Oeste)
+1. **Portal de Proveedor / Notificación Instantánea:** Cuando un pago pasa a estado `APROBADO`:
+   - Se notifica en tiempo real al equipo de Fenix BA (vía Portal Web restringido para Fenix BA, email estructurado y alerta por WhatsApp Business API).
+   - Se descuenta el stock reservado.
+2. **Emisión Automática de Remito (X):**
+   - El sistema genera instantáneamente un PDF profesional con diseño corporativo de TECNIX.
+   - **Requisitos del Remito (X):**
+     - Encabezado prominente con letra **`X`** y leyenda obligatoria: *"DOCUMENTO NO VÁLIDO COMO FACTURA"*.
+     - Número correlativo interno (`0001-0000XXXX`), fecha y hora.
+     - Datos del cliente (Nombre/Razón Social, DNI/CUIT, teléfono, email).
+     - Detalle línea por línea: SKU, descripción del producto, cantidad, precio unitario y subtotal.
+     - **Bloque de Entrega / Retiro:**
+       - *Si eligió Retiro:* Dirección exacta del local de **Fenix BA en Lanús Oeste**, horarios de atención, código QR / PIN de seguridad para retirar y aclaración de que Fenix BA emitirá la factura fiscal correspondiente al entregar.
+       - *Si eligió Envío a Domicilio:* Dirección completa, Código Postal, transporte asignado, costo de envío abonado y número de seguimiento (tracking) una vez despachado por Fenix BA.
+
+---
+
+## 6. Sistema Logístico Dual (Toda la República Argentina)
+
+El módulo logístico parte siempre desde el origen: **Lanús Oeste (GBA Sur, Buenos Aires)** hacia cualquier Código Postal (CPA) de Argentina.
+
+### Variables de Cálculo
+Cada producto en el catálogo almacenará obligatoriamente:
+- **Peso real** ($kg$)
+- **Dimensiones** ($Alto \times Ancho \times Largo$ en $cm$) para calcular el **Peso Volumétrico** ($\frac{A \times L \times H}{4000}$ o según factor del correo). El sistema tomará el mayor entre peso real y volumétrico.
+
+### Formato 1: Cálculo Automático
+- **Integración vía API** con operadores nacionales: **Correo Argentino (Paq.ar)**, **Andreani**, **OCA**, o un agregador logístico argentino (**Zippin / Envíopack / Shipnow**) que unifica múltiples correos y expresos en una sola API.
+- **Motor Propio de Distancia (AMBA / GBA / CABA):** Cálculo por distancia en km desde Lanús Oeste (vía Google Maps Distance Matrix / OSRM) con tarifas por anillo/km para envíos en el día (Flex / Moto / Flete propio).
+- **Validación de Cobertura:** Si el código postal tiene cobertura de alguno de los transportes integrados, muestra opciones ("Estándar a domicilio", "Prioritario", "Retiro en sucursal del correo") con precio exacto y demora estimada.
+
+### Formato 2: Cálculo Manual (A convenir / Zonas remotas / Bultos especiales)
+Para localidades donde las APIs estándar no llegan, cargas muy pesadas/voluminosas (ej. servidores, lotes de PCs) o expresos elegidos por el cliente (Vía Cargo, Cruz del Sur, etc.):
+1. El cliente selecciona **"Envío por Expreso / Cotización Manual"** al iniciar el checkout (o cuando el sistema detecta falta de cobertura automática).
+2. El pedido queda en estado `PENDIENTE_COTIZACION_ENVIO` (o se reserva el producto sin cobrar aún).
+3. Desde el **Dashboard Super Admin**, el operador ingresa el costo de envío manual calculado con el transporte y el nombre del expreso.
+4. El sistema envía automáticamente al cliente un **Link de Pago Unificado** (Producto + Envío manual) por Email y WhatsApp para que abone todo junto en un clic.
+
+---
+
+## 7. Posicionamiento SEO, META Tags y Redes Sociales
+
+Para posicionar en los primeros resultados de Google Argentina sin depender 100% de pauta paga:
+
+1. **SEO Técnico Nativo:**
+   - **SSR / ISR** en Next.js para que Googlebot reciba HTML completo al instante.
+   - URLs limpias y semánticas (`/hardware/notebooks/lenovo-thinkpad-e16`, `/software/desarrollo-a-medida`).
+   - **META Title y META Description dinámicas** por producto, categoría y servicio (con plantillas optimizadas + campo editable manual por el Admin para fine-tuning SEO).
+   - **Datos Estructurados (JSON-LD / Schema.org):** `Product`, `Offer` (precio en ARS, disponibilidad en stock, costo de envío), `AggregateRating`, `BreadcrumbList`, `Service` y `Organization`. Permite aparecer con estrellas, precio y stock directo en Google.
+   - **Sitemaps XML dinámicos** segmentados (productos, categorías, servicios, blog técnico) actualizados al instante.
+2. **Ecosistema Social y Tracking Server-Side:**
+   - **Open Graph & X Cards dinámicos:** Al compartir un link por WhatsApp, Instagram, Facebook o X, se genera una tarjeta visual con foto, precio y logo de TECNIX.
+   - **Google Merchant Center:** Feed XML/API automático para aparecer en Google Shopping.
+   - **Meta Pixel + Conversions API (CAPI)** y **TikTok Events API:** Envío de eventos desde el servidor (evita pérdida de datos por AdBlockers o iOS) para campañas de retargeting dinámico.
+   - **WhatsApp Business Integration:** Botón flotante inteligente que envía el SKU/servicio consultado y notificaciones automáticas de estado de compra.
+
+---
+
+## 8. Dashboard Super Admin y Analítica en Tiempo Real
+
+El panel administrativo será el centro de comando de TECNIX, con actualizaciones en vivo vía **WebSockets / SSE**:
+
+### A. Telemetría y Comportamiento del Usuario (First-Party + GA4)
+- **Conteo en Tiempo Real:** Usuarios activos ahora mismo, qué producto o servicio están viendo.
+- **Métricas por Artículo/Servicio:**
+  - Visualizaciones (Vistas de página de detalle).
+  - Impresiones (Veces que apareció en listados/búsquedas).
+  - Conteo de Clics (CTR en listados, clics en "Comprar", clics en "Consultar por WhatsApp", clics en banners).
+  - Tasa de conversión por producto y detección de *"Artículos muy vistos pero poco comprados"* (para ajustar precio, fotos o descripción).
+- **Embudo de Conversión (Funnel):** Visita → Vista Producto → Agregar al Carrito → Inicio Checkout → Pago Aprobado + módulo de recuperación de **Carritos Abandonados**.
+
+### B. Reportes Operativos, Stock y Caja
+Todos los reportes con filtros por rango de fechas, categoría, rama (Software vs Hardware) y exportación a **Excel (.xlsx), CSV y PDF**:
+1. **Caja y Finanzas:**
+   - Caja **Diaria, Semanal, Mensual y Anual**.
+   - Desglose por medio de pago, comisiones de pasarela, costos de envío cobrados vs pagados, y liquidación pendiente a **Fenix BA**.
+2. **Stock e Inventario:**
+   - Stock actual en tiempo real, stock reservado en carritos/pendientes, alertas de stock crítico.
+   - Importación/actualización masiva por Excel/CSV o API para sincronizar listas de precios de Fenix BA (incluso con actualización automática por cotización del dólar si aplica).
+3. **Rankings y Ventas:**
+   - Productos más vendidos (por unidades y por facturación).
+   - Artículos más vistos y más clickeados.
+   - Mapa de calor geográfico de ventas por provincia/localidad de Argentina.
+
+---
+
+## 9. Roadmap de Implementación por Fases
+
+Para garantizar calidad, estabilidad y salida rápida al mercado, se propone un desarrollo en **4 Fases**:
+
+### Fase 1: Cimientos, Arquitectura, PWA Base y Catálogo Core (Semanas 1–4)
+- Configuración de repositorio, CI/CD, entornos (Staging/Producción), PostgreSQL, Redis y Cloudflare.
+- Diseño UI/UX Design System (identidad TECNIX con los logos provistos, modo claro/oscuro, mobile-first con navegación tipo App Nativa).
+- Configuración **PWA**: `manifest.json`, iconos adaptativos (Android/iOS), Service Worker base y prompt de instalación inmediato para Android e iOS.
+- Base de datos de productos (Hardware con peso/volumen/especificaciones) y servicios (Software).
+- Buscador instantáneo con Meilisearch/Typesense y filtros facetados.
+
+### Fase 2: Checkout, Seguridad, Remito X y Fenix BA (Semanas 5–8)
+- Carrito y Checkout optimizado en 1-2 pasos.
+- Integración Mercado Pago (+ transferencia bancaria) con webhooks firmados e idempotencia.
+- Motor de generación automática de **Remito (X) PDF**.
+- Flujo completo de órdenes hacia **Fenix BA** (Portal de proveedor + alertas).
+- Sistema Logístico Dual: Integración API (Correo Argentino / Andreani / agregador) + flujo de Cotización Manual.
+
+### Fase 3: Dashboard Super Admin y Analítica Avanzada (Semanas 9–11)
+- Sistema de tracking de eventos propios (clics, vistas, impresiones, embudo).
+- Panel Super Admin en tiempo real con gráficos interactivos.
+- Reportes exportables de Caja (diaria/semanal/mensual/anual), Stock, Ventas y Rankings.
+- Módulo de liquidación financiera con Fenix BA y actualización masiva de precios/stock.
+
+### Fase 4: SEO Avanzado, Marketing Social y Optimización (Semanas 12–13)
+- Implementación completa de JSON-LD (Schema.org), sitemaps dinámicos y Open Graph dinámico.
+- Meta Conversions API (CAPI), GA4 Enhanced E-commerce, Google Merchant Center y WhatsApp Business.
+- Auditoría de seguridad (pentesting básico, headers, rate limits), pruebas de carga y optimización de Core Web Vitals (>95 en Lighthouse).
+
+---
+
+## 10. Próximos Pasos y Decisiones Clave
+
+Para comenzar el desarrollo inmediato sobre este workspace (`C:\Users\usuario\Desktop\TECNIX`), necesitamos definir los siguientes puntos:
+
+1. **Stack definitivo:** ¿Confirmamos la **Opción A (Next.js + TypeScript + PostgreSQL + Redis + Meilisearch)** para máxima velocidad de lanzamiento y SEO?
+2. **Integración con Fenix BA:** ¿Fenix BA ya cuenta con algún sistema/ERP (ej. Tango, Odoo, API propia, planilla de Google Sheets/Excel) para sincronizar stock y precios, o utilizaremos el Portal de Proveedor dentro de TECNIX + importación por Excel?
+3. **Logística automática:** ¿Tienen preferencia por algún correo o agregador en particular (ej. **Zippin / Envíopack** para tener Andreani, Correo Argentino y OCA juntos, o integración directa con **Correo Argentino MiCorreo / Andreani**)?
+4. **Identidad Visual:** Ya detectamos 4 archivos de logo (`logo1.jpeg`, `Logo2.jpeg`, `logo3.jpeg`, `logo4.jpeg`) en el proyecto. ¿Cuál de ellos es el oficial para extraer la paleta de colores y tipografía del Design System?
+
+NOTAS DE CORRECCIÓN:
+FENIX BA será nuestro proveedor oficial, pero no enlazaremos nuestro sitio a cualquier sitio de dicho proveedor. El sistema nos proveerá a nostros, TECNIX, ordenes de pedido, órdenes de pago, y cualquier documento que sirva para poder informarles que se efectuó una venta, para ello y no solo en este módulo, necesitaremos para llevar "cuentas claras" con respecto a las transacciones con Fenix BA, tales como compras, pedidos, envíos, clientes, ordenes de pagos, recibos, guardado de comprobantes de transferencias automáticas o manuales, historial, etc.
+OTRAS CONSIDERACIONES: el manejo interno de nuestros productos a publicar, si bien podremos importarlos desde algún excel de ellos, deberá proveernos de manejo simple y claro del CRUD de productos y servicios, con adaptadores de imágenes que se adaptan a los contenedores sin mayores dificultades. Nuestro sitio deberá ser para agilizar, automatizar, generar ventas, gestionar cobros, reportar nuestro crecimiento, indicarnos los factores o productos que tendremos que considerar para alcanzar nuestros objetivos y escalar de la manera más rápida posible.
+QUEREMOS SER LA MEJOR COMPETENCIA PARA MERCADO LIBRE EN EL MENOR TIEMPO POSIBLE!. Con respecto a los precios exhibidos deberán tener un precio normal, un precio oferta especial indicando el precio normal tachado, tiempo automático de validez. Desde el Frontend deberemos poder manejar banners, ofertas, promociones, carrousel de imágenes, capacidad de subir enlaces de videos o MP4. Todo lo que se vea en el frontend debe ser editable vía CRUD desde el backend así como lo hicimos con nuestro proyecto CONGRESO, pero adaptado a todo lo que te estoy solicitando para TECNIX. 
+
+Una opción modular y progresiva como la propuesta A me parece la más adecuada.
