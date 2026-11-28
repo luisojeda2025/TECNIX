@@ -1,46 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
+import type {
+  BranchType,
+  HeroSlide,
+  MediaType,
+  StoreCmsConfig,
+  StoreProduct,
+} from "@/lib/types";
 
-export type BranchType = "HARDWARE" | "SOFTWARE";
-
-export interface HeroSlide {
-  id: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  ctaText: string;
-  ctaHref: string;
-  accentFrom: string;
-  accentTo: string;
-  imageUrl?: string;
-  isActive: boolean;
-}
-
-export interface StoreProduct {
-  id: string;
-  sku: string;
-  name: string;
-  branch: BranchType;
-  category: string;
-  normalPrice: number;
-  offerPrice: number | null;
-  offerEndsLabel?: string;
-  isLimitedOffer: boolean;
-  freeShipping: boolean;
-  installments: string;
-  rating: number;
-  soldCount: number;
-  imageUrl: string;
-  shortSpecs: string;
-  isActive: boolean;
-}
-
-export interface StoreCmsConfig {
-  showLimitedOffers: boolean;
-  heroAutoplayMs: number;
-  heroSlides: HeroSlide[];
-  products: StoreProduct[];
-}
+export type { BranchType, HeroSlide, MediaType, StoreCmsConfig, StoreProduct };
+export { isOfferActiveNow } from "@/lib/types";
 
 const DATA_PATH = path.join(process.cwd(), "data", "store.json");
 
@@ -58,6 +27,8 @@ const DEFAULT_DATA: StoreCmsConfig = {
       ctaHref: "#catalogo",
       accentFrom: "#00e5c3",
       accentTo: "#06b6d4",
+      mediaType: "IMAGE",
+      mediaUrl: "/images/hero-logo-tecnix.png",
       isActive: true,
     },
     {
@@ -67,9 +38,11 @@ const DEFAULT_DATA: StoreCmsConfig = {
       subtitle:
         "E-commerce de alto rendimiento, ERPs, automatización con IA y plataformas escalables diseñadas a tu medida.",
       ctaText: "Explorar Soluciones Software",
-      ctaHref: "#software",
+      ctaHref: "#catalogo",
       accentFrom: "#8b5cf6",
       accentTo: "#ec4899",
+      mediaType: "IMAGE",
+      mediaUrl: "/images/hero-logo-tecnix.png",
       isActive: true,
     },
     {
@@ -82,6 +55,8 @@ const DEFAULT_DATA: StoreCmsConfig = {
       ctaHref: "#ofertas",
       accentFrom: "#00e5c3",
       accentTo: "#8b5cf6",
+      mediaType: "IMAGE",
+      mediaUrl: "/images/hero-logo-tecnix.png",
       isActive: true,
     },
   ],
@@ -96,11 +71,14 @@ const DEFAULT_DATA: StoreCmsConfig = {
       offerPrice: 1549000,
       offerEndsLabel: "Oferta por 48 hs",
       isLimitedOffer: true,
+      stock: 12,
+      weightKg: 1.85,
+      dimensionsCm: "36x25x3",
       freeShipping: true,
       installments: "12 cuotas sin interés",
       rating: 4.9,
       soldCount: 84,
-      imageUrl: "/images/logo-tecnix.jpeg",
+      imageUrl: "/images/hero-logo-tecnix.png",
       shortSpecs: "16\" WUXGA · Ryzen 7 7735HS · Wi-Fi 6 · Garantía Oficial",
       isActive: true,
     },
@@ -114,11 +92,14 @@ const DEFAULT_DATA: StoreCmsConfig = {
       offerPrice: 1119000,
       offerEndsLabel: "Stock limitado",
       isLimitedOffer: true,
+      stock: 5,
+      weightKg: 1.4,
+      dimensionsCm: "32x15x6",
       freeShipping: true,
       installments: "6 cuotas sin interés",
       rating: 5.0,
       soldCount: 52,
-      imageUrl: "/images/logo-tecnix.jpeg",
+      imageUrl: "/images/hero-logo-tecnix.png",
       shortSpecs: "DLSS 3.5 · Ray Tracing · Triple Fan · PCIe 4.0",
       isActive: true,
     },
@@ -132,11 +113,14 @@ const DEFAULT_DATA: StoreCmsConfig = {
       offerPrice: 615000,
       offerEndsLabel: "Hasta agotar stock",
       isLimitedOffer: true,
+      stock: 18,
+      weightKg: 0.35,
+      dimensionsCm: "14x14x8",
       freeShipping: true,
       installments: "6 cuotas sin interés",
       rating: 4.9,
       soldCount: 119,
-      imageUrl: "/images/logo-tecnix.jpeg",
+      imageUrl: "/images/hero-logo-tecnix.png",
       shortSpecs: "8 Núcleos · 16 Hilos · 104MB Caché · Socket AM5",
       isActive: true,
     },
@@ -149,11 +133,14 @@ const DEFAULT_DATA: StoreCmsConfig = {
       normalPrice: 540000,
       offerPrice: null,
       isLimitedOffer: false,
+      stock: 9,
+      weightKg: 5.2,
+      dimensionsCm: "64x45x18",
       freeShipping: true,
       installments: "6 cuotas sin interés",
       rating: 4.8,
       soldCount: 63,
-      imageUrl: "/images/logo-tecnix.jpeg",
+      imageUrl: "/images/hero-logo-tecnix.png",
       shortSpecs: "2560x1440 · 180Hz · FreeSync Premium · DisplayPort",
       isActive: true,
     },
@@ -167,11 +154,12 @@ const DEFAULT_DATA: StoreCmsConfig = {
       offerPrice: 1950000,
       offerEndsLabel: "Promo lanzamiento",
       isLimitedOffer: true,
+      stock: 99,
       freeShipping: false,
       installments: "Financiación por hitos",
       rating: 5.0,
       soldCount: 19,
-      imageUrl: "/images/logo-tecnix.jpeg",
+      imageUrl: "/images/hero-logo-tecnix.png",
       shortSpecs: "App Web + Móvil · Mercado Pago · SEO + Panel Admin",
       isActive: true,
     },
@@ -184,11 +172,12 @@ const DEFAULT_DATA: StoreCmsConfig = {
       normalPrice: 1450000,
       offerPrice: null,
       isLimitedOffer: false,
+      stock: 99,
       freeShipping: false,
       installments: "Implementación en 15 días",
       rating: 4.9,
       soldCount: 31,
-      imageUrl: "/images/logo-tecnix.jpeg",
+      imageUrl: "/images/hero-logo-tecnix.png",
       shortSpecs: "Multisucursal · Control de Caja · Reportes Excel/PDF",
       isActive: true,
     },
@@ -209,7 +198,22 @@ export function readStoreConfig(): StoreCmsConfig {
   ensureStoreFile();
   try {
     const raw = fs.readFileSync(DATA_PATH, "utf8");
-    return JSON.parse(raw) as StoreCmsConfig;
+    const parsed = JSON.parse(raw) as StoreCmsConfig;
+    // Normalizar slides antiguos si venían de v1.1.0 sin mediaUrl/mediaType
+    parsed.heroSlides = (parsed.heroSlides || []).map((s) => ({
+      ...s,
+      mediaType: s.mediaType || "IMAGE",
+      mediaUrl:
+        !s.mediaUrl || s.mediaUrl === "/images/logo-tecnix.jpeg"
+          ? "/images/hero-logo-tecnix.png"
+          : s.mediaUrl,
+    }));
+    parsed.products = (parsed.products || []).map((p) => ({
+      ...p,
+      stock: typeof p.stock === "number" ? p.stock : 10,
+      imageUrl: p.imageUrl || "/images/hero-logo-tecnix.png",
+    }));
+    return parsed;
   } catch {
     return DEFAULT_DATA;
   }

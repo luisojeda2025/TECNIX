@@ -23,7 +23,7 @@ import {
   ArrowRight,
   Sparkles,
 } from "lucide-react";
-import type { StoreCmsConfig, StoreProduct } from "@/lib/store";
+import { isOfferActiveNow, type StoreCmsConfig, type StoreProduct } from "@/lib/types";
 import { APP_COUNTRY, APP_NAME, APP_VERSION } from "@/lib/version";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -108,9 +108,9 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
     });
   }, [activeProducts, query, selectedBranch, selectedCategory]);
 
-  // Ofertas por tiempo limitado (controlado desde backend Super Admin)
+  // Ofertas por tiempo limitado vigentes (controlado desde backend Super Admin)
   const limitedOffers = useMemo(
-    () => activeProducts.filter((p) => p.isLimitedOffer && p.offerPrice !== null),
+    () => activeProducts.filter((p) => p.isLimitedOffer && isOfferActiveNow(p)),
     [activeProducts]
   );
 
@@ -136,10 +136,12 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
   };
 
   const cartCount = cart.reduce((acc, i) => acc + i.qty, 0);
-  const cartTotal = cart.reduce(
-    (acc, i) => acc + (i.product.offerPrice ?? i.product.normalPrice) * i.qty,
-    0
-  );
+  const cartTotal = cart.reduce((acc, i) => {
+    const unit = isOfferActiveNow(i.product) && i.product.offerPrice
+      ? i.product.offerPrice
+      : i.product.normalPrice;
+    return acc + unit * i.qty;
+  }, 0);
 
   const focusSearch = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -349,12 +351,30 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                       </div>
 
                       <div className="hidden md:flex md:col-span-5 justify-end">
-                        <div className="relative h-56 w-56 rounded-3xl border border-white/10 bg-[#070b14]/70 p-4 flex items-center justify-center shadow-2xl">
-                          <img
-                            src="/images/logo-tecnix.jpeg"
-                            alt={slide.title}
-                            className="h-full w-full rounded-2xl object-cover"
-                          />
+                        <div className="relative h-60 w-72 flex items-center justify-center">
+                          {slide.mediaType === "VIDEO_MP4" ? (
+                            <video
+                              src={slide.mediaUrl}
+                              autoPlay
+                              muted
+                              loop
+                              playsInline
+                              className="h-full w-full rounded-2xl object-cover border border-white/10 shadow-2xl"
+                            />
+                          ) : slide.mediaType === "VIDEO_EMBED" ? (
+                            <iframe
+                              src={slide.mediaUrl}
+                              title={slide.title}
+                              className="h-full w-full rounded-2xl border border-white/10 shadow-2xl"
+                              allow="autoplay; encrypted-media"
+                            />
+                          ) : (
+                            <img
+                              src={slide.mediaUrl || "/images/hero-logo-tecnix.png"}
+                              alt={slide.title}
+                              className="h-full w-full object-contain drop-shadow-[0_0_28px_rgba(0,229,195,0.35)]"
+                            />
+                          )}
                         </div>
                       </div>
                     </div>
@@ -571,8 +591,12 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
               {filteredProducts.map((item) => {
-                const discount = getDiscountPercent(item.normalPrice, item.offerPrice);
-                const finalPrice = item.offerPrice ?? item.normalPrice;
+                const offerValid = isOfferActiveNow(item);
+                const discount = offerValid
+                  ? getDiscountPercent(item.normalPrice, item.offerPrice)
+                  : 0;
+                const finalPrice =
+                  offerValid && item.offerPrice ? item.offerPrice : item.normalPrice;
                 return (
                   <article
                     key={item.id}
@@ -609,7 +633,7 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                       </div>
 
                       <div className="mt-3">
-                        {item.offerPrice && (
+                        {offerValid && item.offerPrice && (
                           <p className="text-[11px] text-slate-400 line-through">
                             {formatArs(item.normalPrice)}
                           </p>
