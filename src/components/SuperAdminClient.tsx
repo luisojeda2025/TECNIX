@@ -23,7 +23,9 @@ import {
   VolumeX,
   Truck,
   FileText,
+  BarChart3,
 } from "lucide-react";
+import { AnalyticsDashboardTab } from "@/components/AnalyticsDashboardTab";
 import type { SessionUser } from "@/lib/auth";
 import type {
   BranchType,
@@ -35,7 +37,7 @@ import type {
 } from "@/lib/types";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
 
-type AdminTab = "CMS" | "CATALOG" | "IMPORT" | "QUESTIONS" | "ORDERS";
+type AdminTab = "CMS" | "CATALOG" | "IMPORT" | "QUESTIONS" | "ORDERS" | "ANALYTICS";
 
 interface AdminQuestion extends ProductQuestion {
   productName?: string;
@@ -489,6 +491,18 @@ export function SuperAdminClient({
           >
             <Truck className="h-4 w-4" />
             Pedidos &amp; Remitos ({orders.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("ANALYTICS")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              tab === "ANALYTICS"
+                ? "bg-[#00e5c3] text-[#070b14]"
+                : "border border-slate-800 bg-[#0e1628] text-slate-300"
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" />
+            Analítica, Caja &amp; Insights
           </button>
         </div>
 
@@ -984,6 +998,10 @@ export function SuperAdminClient({
               </div>
             )}
           </div>
+        )}
+
+        {tab === "ANALYTICS" && (
+          <AnalyticsDashboardTab onJumpToCatalog={() => setTab("CATALOG")} />
         )}
       </div>
     </div>

@@ -135,3 +135,113 @@ export function isOfferActiveNow(product: StoreProduct, now = Date.now()): boole
   }
   return true;
 }
+
+export type AnalyticsEventType =
+  | "PAGE_VIEW"
+  | "PRODUCT_VIEW"
+  | "PRODUCT_CLICK"
+  | "SEARCH"
+  | "ADD_TO_CART"
+  | "CHECKOUT_START"
+  | "PURCHASE"
+  | "PWA_INSTALL";
+
+export type AnalyticsRange = "DAILY" | "WEEKLY" | "MONTHLY" | "ANNUAL" | "ALL";
+
+export interface AnalyticsEvent {
+  id: string;
+  type: AnalyticsEventType;
+  productId?: string;
+  path?: string;
+  query?: string;
+  resultsCount?: number;
+  orderId?: string;
+  value?: number;
+  isPwa?: boolean;
+  sessionId?: string;
+  createdAt: string;
+}
+
+export interface GrowthInsight {
+  id: string;
+  severity: "HIGH" | "MEDIUM" | "OPPORTUNITY";
+  category: "CONVERSION" | "STAR_PRODUCT" | "STOCK" | "DEMAND";
+  title: string;
+  description: string;
+  recommendation: string;
+  productId?: string;
+}
+
+export interface AnalyticsSummary {
+  range: AnalyticsRange;
+  generatedAt: string;
+  funnel: {
+    pageViews: number;
+    productViews: number;
+    productClicks: number;
+    addToCart: number;
+    checkoutStarts: number;
+    purchases: number;
+    ctrPercent: number;
+    cartToCheckoutPercent: number;
+    overallConversionPercent: number;
+  };
+  pwa: {
+    installs: number;
+    pwaPurchases: number;
+    webPurchases: number;
+  };
+  cashflow: {
+    paidOrdersCount: number;
+    pendingOrdersCount: number;
+    grossRevenue: number;
+    productsSubtotal: number;
+    shippingRevenue: number;
+    estimatedFees: number;
+    netEstimatedRevenue: number;
+    byPaymentMethod: {
+      MERCADOPAGO: number;
+      BANK_TRANSFER: number;
+    };
+    byBranch: {
+      HARDWARE: number;
+      SOFTWARE: number;
+    };
+  };
+  inventory: {
+    totalProducts: number;
+    activeProducts: number;
+    totalUnits: number;
+    criticalStockCount: number;
+    outOfStockCount: number;
+    inventoryValueArs: number;
+    criticalProducts: Array<{
+      id: string;
+      sku: string;
+      name: string;
+      stock: number;
+      soldCount: number;
+      normalPrice: number;
+    }>;
+  };
+  rankings: {
+    topProducts: Array<{
+      id: string;
+      sku: string;
+      name: string;
+      branch: BranchType;
+      views: number;
+      clicks: number;
+      addToCart: number;
+      ctrPercent: number;
+      soldCount: number;
+      revenueArs: number;
+      stock: number;
+    }>;
+    unmetSearches: Array<{
+      query: string;
+      count: number;
+    }>;
+  };
+  insights: GrowthInsight[];
+}

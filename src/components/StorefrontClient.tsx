@@ -26,6 +26,7 @@ import {
 import { isOfferActiveNow, type StoreCmsConfig, type StoreProduct } from "@/lib/types";
 import { APP_COUNTRY, APP_NAME, APP_VERSION } from "@/lib/version";
 import { BottomNav } from "@/components/BottomNav";
+import { trackEvent } from "@/lib/track";
 
 interface CartItem {
   product: StoreProduct;
@@ -71,6 +72,7 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    trackEvent({ type: "PAGE_VIEW", path: "/" });
     try {
       const saved = localStorage.getItem("tecnix_cart");
       if (saved) setCart(JSON.parse(saved) as CartItem[]);
@@ -121,6 +123,21 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
     });
   }, [activeProducts, query, selectedBranch, selectedCategory]);
 
+  // Tracking de búsquedas (incluye búsquedas sin resultados para Insights)
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const timer = setTimeout(() => {
+      trackEvent({
+        type: "SEARCH",
+        query: q,
+        resultsCount: filteredProducts.length,
+        path: "/",
+      });
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [query, filteredProducts.length]);
+
   // Ofertas por tiempo limitado vigentes (controlado desde backend Super Admin)
   const limitedOffers = useMemo(
     () => activeProducts.filter((p) => p.isLimitedOffer && isOfferActiveNow(p)),
@@ -128,6 +145,16 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
   );
 
   const addToCart = (product: StoreProduct) => {
+    const unitPrice =
+      isOfferActiveNow(product) && product.offerPrice
+        ? product.offerPrice
+        : product.normalPrice;
+    trackEvent({
+      type: "ADD_TO_CART",
+      productId: product.id,
+      value: unitPrice,
+      path: "/",
+    });
     setCart((prev) => {
       const existing = prev.find((i) => i.product.id === product.id);
       if (existing) {
@@ -634,7 +661,16 @@ export function StorefrontClient({ initialConfig }: { initialConfig: StoreCmsCon
                             {item.rating.toFixed(1)}
                           </span>
                         </div>
-                        <Link href={`/producto/${item.id}`}>
+                        <Link
+                          href={`/producto/${item.id}`}
+                          onClick={() =>
+                            trackEvent({
+                              type: "PRODUCT_CLICK",
+                              productId: item.id,
+                              path: "/",
+                            })
+                          }
+                        >
                           <h3 className="mt-1 text-xs md:text-sm font-semibold text-white line-clamp-2 hover:text-[#00e5c3] transition">
                             {item.name}
                           </h3>

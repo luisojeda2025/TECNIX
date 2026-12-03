@@ -1,0 +1,79 @@
+[
+  {
+    "id": "evt-f4a7ff41",
+    "type": "PAGE_VIEW",
+    "path": "/",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:01:46.758Z"
+  },
+  {
+    "id": "evt-2f4e9b3c",
+    "type": "PRODUCT_VIEW",
+    "productId": "prod-2",
+    "path": "/producto/prod-2",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:03:28.683Z"
+  },
+  {
+    "id": "evt-a5b928cc",
+    "type": "ADD_TO_CART",
+    "productId": "prod-2",
+    "path": "/producto/prod-2",
+    "value": 1119000,
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:03:39.896Z"
+  },
+  {
+    "id": "evt-2319e7e5",
+    "type": "CHECKOUT_START",
+    "path": "/checkout",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:03:40.333Z"
+  },
+  {
+    "id": "evt-32db4be2",
+    "type": "PAGE_VIEW",
+    "path": "/",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:04:11.184Z"
+  },
+  {
+    "id": "evt-29b1e58e",
+    "type": "CHECKOUT_START",
+    "path": "/checkout",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:44:21.085Z"
+  },
+  {
+    "id": "evt-4721d099",
+    "type": "PURCHASE",
+    "path": "/checkout",
+    "orderId": "ord-5bb360c5",
+    "value": 1126975,
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:45:15.362Z"
+  },
+  {
+    "id": "evt-e97a09f9",
+    "type": "PAGE_VIEW",
+    "path": "/",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:46:15.198Z"
+  },
+  {
+    "id": "evt-636afd32",
+    "type": "PAGE_VIEW",
+    "path": "/",
+    "isPwa": false,
+    "sessionId": "rch9ik2a",
+    "createdAt": "2026-12-03T17:48:47.368Z"
+  }
+]

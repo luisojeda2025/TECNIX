@@ -43,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es-AR" className="dark">
+    <html lang="es-AR" className="dark" suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/images/hero-logo-tecnix.png" />
         <link rel="icon" href="/images/hero-logo-tecnix.png" type="image/png" />

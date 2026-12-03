@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -21,6 +21,7 @@ import {
   type StoreProduct,
 } from "@/lib/types";
 import { APP_NAME, APP_VERSION, APP_COUNTRY } from "@/lib/version";
+import { trackEvent } from "@/lib/track";
 
 function formatArs(amount: number) {
   return new Intl.NumberFormat("es-AR", {
@@ -50,6 +51,14 @@ export function ProductDetailClient({
   const [questionText, setQuestionText] = useState("");
   const [sendingQ, setSendingQ] = useState(false);
   const [addedToast, setAddedToast] = useState(false);
+
+  useEffect(() => {
+    trackEvent({
+      type: "PRODUCT_VIEW",
+      productId: product.id,
+      path: `/producto/${product.id}`,
+    });
+  }, [product.id]);
 
   const offerValid = isOfferActiveNow(product);
   const finalPrice = offerValid && product.offerPrice ? product.offerPrice : product.normalPrice;
@@ -257,6 +266,12 @@ export function ProductDetailClient({
                     }
                     localStorage.setItem("tecnix_cart", JSON.stringify(current));
                   } catch {}
+                  trackEvent({
+                    type: "ADD_TO_CART",
+                    productId: product.id,
+                    value: finalPrice,
+                    path: `/producto/${product.id}`,
+                  });
                   setAddedToast(true);
                   window.location.href = "/checkout";
                 }}

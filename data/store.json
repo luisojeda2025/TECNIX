@@ -158,6 +158,14 @@
   ],
   "questions": [
     {
+      "id": "q-23a1e6e7",
+      "productId": "prod-4",
+      "author": "Luis Prueba",
+      "question": "Costo de envío a Tucumán?",
+      "createdAt": "2026-11-29T22:28:12.636Z",
+      "answer": "Dependiendo del transporte que elijas ~$ 25.000"
+    },
+    {
       "id": "q-18b69b2c",
       "productId": "prod-2",
       "author": "Luis Prueba",
@@ -204,6 +212,71 @@
       "question": "Hola! Mensaje de prueba.",
       "createdAt": "2026-11-28T15:33:44.280Z",
       "answer": "Hola Prueba!"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-5bb360c5",
+      "orderNumber": "TX-000002",
+      "remitoXNumber": "0001-000002",
+      "pickupPin": "429951",
+      "customerName": "Luis Ojeda",
+      "customerDniCuit": "1122223333",
+      "customerEmail": "luisojeda@mail.com",
+      "customerPhone": "1123234545",
+      "status": "PAID",
+      "deliveryMethod": "AUTO_SHIPPING",
+      "paymentMethod": "MERCADOPAGO",
+      "shippingAddress": "Mario Bravo 270",
+      "shippingPostalCode": "1175",
+      "shippingCity": "Ciudad Autónoma de Bs As",
+      "shippingProvince": "CABA",
+      "shippingCarrier": "Andreani / Correo Argentino",
+      "shippingCost": 7975,
+      "subtotal": 1119000,
+      "total": 1126975,
+      "items": [
+        {
+          "productId": "prod-2",
+          "sku": "TX-GPU-4070S",
+          "name": "Placa de Video NVIDIA GeForce RTX 4070 SUPER 12GB GDDR6X",
+          "quantity": 1,
+          "unitPrice": 1119000,
+          "subtotal": 1119000
+        }
+      ],
+      "createdAt": "2026-12-03T17:45:15.336Z"
+    },
+    {
+      "id": "ord-1cec4ed1",
+      "orderNumber": "TX-000001",
+      "remitoXNumber": "0001-000001",
+      "pickupPin": "271829",
+      "customerName": "Luis Prueba",
+      "customerDniCuit": "22333444",
+      "customerEmail": "luisprueba@mail.com",
+      "customerPhone": "1123234545",
+      "status": "PAID",
+      "deliveryMethod": "AUTO_SHIPPING",
+      "paymentMethod": "MERCADOPAGO",
+      "shippingAddress": "Lavalle 2991",
+      "shippingPostalCode": "4000",
+      "shippingCity": "San Miguel de Tucumán",
+      "shippingProvince": "Tucumán",
+      "shippingCost": 0,
+      "subtotal": 540000,
+      "total": 540000,
+      "items": [
+        {
+          "productId": "prod-4",
+          "sku": "TX-MON-27QHD",
+          "name": "Monitor Gamer Curvo 27\" QHD 180Hz 1ms IPS HDR",
+          "quantity": 1,
+          "unitPrice": 540000,
+          "subtotal": 540000
+        }
+      ],
+      "createdAt": "2026-11-29T22:32:09.154Z"
     }
   ]
 }

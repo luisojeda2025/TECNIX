@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Share, Smartphone, X } from "lucide-react";
+import { trackEvent } from "@/lib/track";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -52,6 +53,7 @@ export function PwaInstallPrompt() {
     await deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice;
     if (choice.outcome === "accepted") {
+      trackEvent({ type: "PWA_INSTALL", path: "/" });
       setVisible(false);
     }
     setDeferredPrompt(null);

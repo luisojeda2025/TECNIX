@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { isOfferActiveNow, type DeliveryMethod, type PaymentMethod, type StoreOrder, type StoreProduct } from "@/lib/types";
 import { APP_NAME, APP_COUNTRY, APP_VERSION } from "@/lib/version";
+import { trackEvent } from "@/lib/track";
 
 interface CartItem {
   product: StoreProduct;
@@ -60,7 +61,13 @@ export function CheckoutClient({
   useEffect(() => {
     try {
       const saved = localStorage.getItem("tecnix_cart");
-      if (saved) setCart(JSON.parse(saved) as CartItem[]);
+      if (saved) {
+        const parsed = JSON.parse(saved) as CartItem[];
+        setCart(parsed);
+        if (parsed.length > 0) {
+          trackEvent({ type: "CHECKOUT_START", path: "/checkout" });
+        }
+      }
     } catch {}
   }, []);
 
@@ -151,6 +158,12 @@ export function CheckoutClient({
         return;
       }
       setCreatedOrder(data.order);
+      trackEvent({
+        type: "PURCHASE",
+        orderId: data.order?.id,
+        value: data.order?.total,
+        path: "/checkout",
+      });
       localStorage.removeItem("tecnix_cart");
       setCart([]);
     } finally {
